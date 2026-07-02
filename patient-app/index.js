@@ -81,7 +81,12 @@ class PatientRepository {
     const selectResult = await dbPool.query(selectQuery, [email]);
     
     if (selectResult.rows.length > 0) {
-      return selectResult.rows[0];
+      const existingPatient = selectResult.rows[0];
+      // Compare names (case-insensitive and trimming whitespace)
+      if (existingPatient.name.trim().toLowerCase() !== name.trim().toLowerCase()) {
+        throw new Error('EmailRegisteredWithDifferentName');
+      }
+      return existingPatient;
     }
     
     const insertQuery = 'INSERT INTO patients (name, email, phone) VALUES ($1, $2, $3) RETURNING *';
@@ -180,6 +185,9 @@ app.post('/patients/register', async (req, res) => {
     const patient = await PatientRepository.findOrCreatePatient(name, email, phone);
     res.status(200).json(patient);
   } catch (err) {
+    if (err.message === 'EmailRegisteredWithDifferentName') {
+      return res.status(400).json({ error: 'El correo electrónico ingresado ya está registrado con otro nombre.' });
+    }
     logger.error('Error registering patient:', err);
     res.status(500).json({ error: 'Error processing patient registration' });
   }
