@@ -1,0 +1,166 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database Container
+  db-mediturno:
+    image: postgres:15-alpine
+    container_name: db-mediturno
+    restart: always
+    environment:
+      POSTGRES_DB: mediturno
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - mediturno-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d mediturno"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache Container
+  cache-mediturno:
+    image: redis:7-alpine
+    container_name: cache-mediturno
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    networks:
+      - mediturno-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ Message Broker Container
+  broker-mediturno:
+    image: rabbitmq:3-management-alpine
+    container_name: broker-mediturno
+    restart: always
+    ports:
+      - "5672:5672"     # AMQP protocol
+      - "15672:15672"   # Management dashboard
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: adminpass
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    networks:
+      - mediturno-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  # API Gateway Container
+  api-gateway:
+    build: ./gateway
+    container_name: api-gateway
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      PATIENT_SERVICE_URL: http://patient-service:3001
+      CLINIC_SERVICE_URL: http://clinic-service:3002
+    depends_on:
+      - patient-service
+      - clinic-service
+    networks:
+      - mediturno-network
+
+  # Patient Service Container (Application 1)
+  patient-service:
+    build: ./patient-app
+    container_name: patient-service
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      DB_HOST: db-mediturno
+      DB_PORT: 5432
+      DB_NAME: mediturno
+      DB_USER: admin
+      DB_PASS: adminpass
+      REDIS_HOST: cache-mediturno
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://admin:adminpass@broker-mediturno:5672
+    depends_on:
+      db-mediturno:
+        condition: service_healthy
+      cache-mediturno:
+        condition: service_healthy
+      broker-mediturno:
+        condition: service_healthy
+    networks:
+      - mediturno-network
+
+  # Clinic Service Container (Application 2)
+  clinic-service:
+    build: ./clinic-app
+    container_name: clinic-service
+    restart: always
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      DB_HOST: db-mediturno
+      DB_PORT: 5432
+      DB_NAME: mediturno
+      DB_USER: admin
+      DB_PASS: adminpass
+      REDIS_HOST: cache-mediturno
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://admin:adminpass@broker-mediturno:5672
+    depends_on:
+      db-mediturno:
+        condition: service_healthy
+      cache-mediturno:
+        condition: service_healthy
+      broker-mediturno:
+        condition: service_healthy
+    networks:
+      - mediturno-network
+
+  # Notification Lambda Container (Application 3)
+  notification-lambda:
+    build: ./notification-lambda
+    container_name: notification-lambda
+    restart: always
+    environment:
+      DB_HOST: db-mediturno
+      DB_PORT: 5432
+      DB_NAME: mediturno
+      DB_USER: admin
+      DB_PASS: adminpass
+      REDIS_HOST: cache-mediturno
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://admin:adminpass@broker-mediturno:5672
+    depends_on:
+      db-mediturno:
+        condition: service_healthy
+      cache-mediturno:
+        condition: service_healthy
+      broker-mediturno:
+        condition: service_healthy
+    networks:
+      - mediturno-network
+
+networks:
+  mediturno-network:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:
+  rabbitdata:

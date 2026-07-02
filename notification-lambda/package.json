@@ -1,0 +1,15 @@
+{
+  "name": "mediturno-notification-lambda",
+  "version": "1.0.0",
+  "description": "Serverless Worker for Waiting Intelligence & Patient Alerts",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "pg": "^8.11.5",
+    "redis": "^4.6.13",
+    "amqplib": "^0.10.4",
+    "winston": "^3.13.0"
+  }
+}

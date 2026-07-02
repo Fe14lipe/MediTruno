@@ -1,0 +1,377 @@
+openapi: 3.0.3
+info:
+  title: MediTurno API Specification
+  description: API Gateway endpoints documentation for MediTurno - Intelligent Medical Turn Management System.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000/api
+    description: Central API Gateway Server
+paths:
+
+  # ==========================================
+  # PATIENT PORTAL ENDPOINTS
+  # ==========================================
+  
+  /patient/patients/register:
+    post:
+      summary: Register or Login a Patient
+      description: Retrieves existing patient details by email, or registers a new patient if the email does not exist.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - phone
+              properties:
+                name:
+                  type: string
+                  example: Juan Pérez
+                email:
+                  type: string
+                  format: email
+                  example: juan.perez@email.com
+                phone:
+                  type: string
+                  example: "+593998877665"
+      responses:
+        '200':
+          description: Patient successfully retrieved or created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+        '400':
+          description: Missing or invalid registration parameters
+
+  /patient/specialties:
+    get:
+      summary: Get Medical Specialties
+      description: Returns list of all active specialties (e.g. Pediatría, Cardiología).
+      responses:
+        '200':
+          description: List of specialties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Specialty'
+
+  /patient/specialties/{id}/doctors:
+    get:
+      summary: Get Doctors by Specialty
+      description: Returns list of doctors and their assigned consult rooms for a specialty.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of doctors and their rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    name:
+                      type: string
+                    room_id:
+                      type: integer
+                    room_name:
+                      type: string
+
+  /patient/turns/request:
+    post:
+      summary: Request a Turn
+      description: Creates a new waiting turn, adds it to the Postgres DB and queues it in Redis. Triggers RabbitMQ event.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - patientId
+                - roomId
+                - priority
+              properties:
+                patientId:
+                  type: integer
+                  example: 1
+                roomId:
+                  type: integer
+                  example: 1
+                priority:
+                  type: string
+                  enum: [normal, priority]
+                  example: normal
+      responses:
+        '201':
+          description: Turn successfully requested and generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turn'
+        '400':
+          description: Invalid request parameters
+
+  /patient/turns/active/{patientId}:
+    get:
+      summary: Get Active Turn for Patient
+      description: Fetches active turn status, position in line (from Redis), and wait time.
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Active turn status details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active:
+                    type: boolean
+                  turnId:
+                    type: integer
+                  turnNumber:
+                    type: string
+                  status:
+                    type: string
+                  priority:
+                    type: string
+                  roomId:
+                    type: integer
+                  roomName:
+                    type: string
+                  doctorName:
+                    type: string
+                  specialtyName:
+                    type: string
+                  patientsAhead:
+                    type: integer
+                  estimatedWaitMinutes:
+                    type: number
+
+  /patient/turns/{id}/cancel:
+    post:
+      summary: Cancel Patient Turn
+      description: Cancels an active waiting turn. Clean-up execution in Postgres and Redis.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Turn successfully cancelled
+
+  # ==========================================
+  # CLINIC ADMIN ENDPOINTS
+  # ==========================================
+
+  /clinic/rooms:
+    get:
+      summary: Get Consultation Rooms
+      description: Returns list of rooms, doctors and specialty details.
+      responses:
+        '200':
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+
+  /clinic/rooms/{id}/queue:
+    get:
+      summary: Get Active Room Queue
+      description: Returns current called patient plus the list of upcoming patients in line from Redis.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Room queue details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentCalled:
+                    type: object
+                    nullable: true
+                    properties:
+                      id:
+                        type: integer
+                      turn_number:
+                        type: string
+                      status:
+                        type: string
+                      patient_name:
+                        type: string
+                  queue:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        turn_number:
+                          type: string
+                        status:
+                          type: string
+                        priority:
+                          type: string
+                        patient_name:
+                          type: string
+
+  /clinic/rooms/{id}/call-next:
+    post:
+      summary: Call Next Patient in Room
+      description: Pops the next patient from Redis, marks them as called in PostgreSQL, and alerts them via RabbitMQ event.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successfully called next patient
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  turn:
+                    $ref: '#/components/schemas/Turn'
+
+  /clinic/turns/{id}/complete:
+    post:
+      summary: Complete Patient Consultation
+      description: Marks a turn as completed in PostgreSQL.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Turn successfully marked completed
+
+  /clinic/analytics:
+    get:
+      summary: Get Clinic Analytics
+      description: Compiles turns stats, average wait time, and demand distribution for resource planning.
+      responses:
+        '200':
+          description: Analytics compiled successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        status:
+                          type: string
+                        count:
+                          type: string
+                  averageWaitTimeMinutes:
+                    type: number
+                  specialtyDistribution:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        specialty:
+                          type: string
+                        count:
+                          type: string
+
+components:
+  schemas:
+    Patient:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+    Specialty:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+    Room:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        doctor_name:
+          type: string
+        specialty_name:
+          type: string
+    Turn:
+      type: object
+      properties:
+        id:
+          type: integer
+        turn_number:
+          type: string
+        patient_id:
+          type: integer
+        room_id:
+          type: integer
+        status:
+          type: string
+          enum: [waiting, called, completed, cancelled]
+        priority:
+          type: string
+          enum: [normal, priority]
+        created_at:
+          type: string
+          format: date-time
+        called_at:
+          type: string
+          format: date-time
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true

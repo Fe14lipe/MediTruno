@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTurno - Panel de Gestión Clínica</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #080c14;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary-glow: #10b981; /* Green theme for clinic dashboard */
+            --accent-glow: #3b82f6;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.25s ease;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.07) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.07) 0px, transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #34d399, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .room-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .room-selector select {
+            background: rgba(31, 41, 55, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .room-selector select:focus {
+            border-color: var(--primary-glow);
+        }
+
+        /* Layout Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 2rem;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #34d399;
+        }
+
+        /* Active Call Area */
+        .active-call-box {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: rgba(16, 185, 129, 0.03);
+            border: 2px dashed rgba(16, 185, 129, 0.2);
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 250px;
+        }
+
+        .active-call-box.calling {
+            border-color: #34d399;
+            background: rgba(16, 185, 129, 0.08);
+            animation: pulse-border 1.5s infinite alternate;
+        }
+
+        .active-ticket-num {
+            font-size: 5rem;
+            font-weight: 800;
+            color: #34d399;
+            text-shadow: 0 0 30px rgba(16, 185, 129, 0.4);
+            letter-spacing: 2px;
+        }
+
+        .active-patient-name {
+            font-size: 1.5rem;
+            color: white;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-blue {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-blue:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Queue List Table styling */
+        .queue-table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1.25rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .priority-normal {
+            background: rgba(59, 130, 246, 0.1);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .priority-urgent {
+            background: rgba(245, 158, 11, 0.1);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        /* Analytics Section */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .metric-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(16, 185, 129, 0.1);
+            color: #34d399;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.25rem;
+        }
+
+        .metric-icon.blue {
+            background: rgba(59, 130, 246, 0.1);
+            color: #60a5fa;
+        }
+
+        .metric-val {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .metric-lbl {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Specialties Distribution Chart styling */
+        .chart-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .chart-row {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .chart-lbl {
+            width: 150px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-secondary);
+        }
+
+        .chart-bar-bg {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 0 1rem;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #34d399, #60a5fa);
+            border-radius: 6px;
+            width: 0%;
+        }
+
+        .chart-val {
+            font-weight: 600;
+            width: 30px;
+            text-align: right;
+        }
+
+        @keyframes pulse-border {
+            from {
+                border-color: rgba(16, 185, 129, 0.2);
+                box-shadow: 0 0 10px rgba(16, 185, 129, 0.05);
+            }
+            to {
+                border-color: rgba(16, 185, 129, 0.8);
+                box-shadow: 0 0 25px rgba(16, 185, 129, 0.2);
+            }
+        }
+
+        .empty-queue-msg {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fa-solid fa-house-medical"></i> MediTurno - Dashboard Médico</h1>
+        <div class="room-selector">
+            <label for="select-room"><i class="fa-solid fa-door-open"></i> Seleccionar Consultorio:</label>
+            <select id="select-room" onchange="loadRoomQueue()">
+                <option value="">Cargando consultorios...</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- Analytics Banner -->
+    <div class="analytics-grid">
+        <div class="metric-card">
+            <div class="metric-icon"><i class="fa-solid fa-users"></i></div>
+            <div>
+                <div class="metric-val" id="met-waiting">0</div>
+                <div class="metric-lbl">Pacientes Esperando</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon blue"><i class="fa-solid fa-circle-check"></i></div>
+            <div>
+                <div class="metric-val" id="met-completed">0</div>
+                <div class="metric-lbl">Atendidos Hoy</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon"><i class="fa-solid fa-clock"></i></div>
+            <div>
+                <div class="metric-val" id="met-avg-wait">0 min</div>
+                <div class="metric-lbl">Tiempo Medio de Espera</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="dashboard-grid">
+        
+        <!-- Left Side: Queue Controls and Active Call -->
+        <div>
+            <!-- Active Call Panel -->
+            <div class="card">
+                <h2><i class="fa-solid fa-volume-high"></i> Llamada Activa</h2>
+                <div id="active-call-container" class="active-call-box">
+                    <div class="active-ticket-num" id="lbl-called-ticket">NINGUNO</div>
+                    <div class="active-patient-name" id="lbl-called-name">Seleccione un consultorio para iniciar</div>
+                </div>
+                <div class="btn-group">
+                    <button id="btn-call-next" class="btn-success" onclick="callNext()" disabled>
+                        <i class="fa-solid fa-bell"></i> Llamar Siguiente
+                    </button>
+                    <button id="btn-complete" class="btn-blue" onclick="completeCurrent()" disabled>
+                        <i class="fa-solid fa-check-double"></i> Finalizar Consulta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Specialties demand bar chart -->
+            <div class="card">
+                <h2><i class="fa-solid fa-chart-simple"></i> Distribución de Demanda por Especialidad</h2>
+                <div class="chart-box" id="specialties-chart">
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Cargando distribución de turnos...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Upcoming Patients Queue -->
+        <div>
+            <div class="card" style="min-height: 520px;">
+                <h2><i class="fa-solid fa-list-ol"></i> Próximos Pacientes en Fila</h2>
+                <div class="queue-table-container">
+                    <table id="queue-table">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Paciente</th>
+                                <th>Prioridad</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queue-body">
+                            <tr>
+                                <td colspan="3" class="empty-queue-msg">
+                                    <i class="fa-solid fa-users-slash" style="font-size: 2rem; margin-bottom: 1rem; display: block; color: var(--text-secondary);"></i>
+                                    No hay pacientes en cola
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/clinic';
+        let currentRoomId = null;
+        let currentCalledTurn = null;
+        let pollInterval = null;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadRooms();
+            await loadAnalytics();
+            // Refresh analytics every 15 seconds
+            setInterval(loadAnalytics, 15000);
+        });
+
+        // Fetch Rooms List
+        async function loadRooms() {
+            try {
+                const res = await fetch(`${API_BASE}/rooms`);
+                const rooms = await res.json();
+                
+                const dropdown = document.getElementById('select-room');
+                dropdown.innerHTML = '<option value="">-- Elija un Consultorio --</option>';
+                
+                rooms.forEach(room => {
+                    const opt = document.createElement('option');
+                    opt.value = room.id;
+                    opt.innerText = `${room.name} - ${room.doctor_name} (${room.specialty_name})`;
+                    dropdown.appendChild(opt);
+                });
+            } catch (err) {
+                console.error('Error loading rooms:', err);
+            }
+        }
+
+        // Load specific room queue
+        async function loadRoomQueue() {
+            const dropdown = document.getElementById('select-room');
+            currentRoomId = dropdown.value;
+            
+            // Clean up old polling
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+
+            if (!currentRoomId) {
+                document.getElementById('lbl-called-ticket').innerText = 'NINGUNO';
+                document.getElementById('lbl-called-name').innerText = 'Seleccione un consultorio para iniciar';
+                document.getElementById('active-call-container').className = 'active-call-box';
+                document.getElementById('btn-call-next').disabled = true;
+                document.getElementById('btn-complete').disabled = true;
+                
+                const tbody = document.getElementById('queue-body');
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="empty-queue-msg">Seleccione un consultorio</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Enable call next button initially
+            document.getElementById('btn-call-next').disabled = false;
+
+            // Fetch once immediately
+            await fetchQueueData();
+
+            // Set polling every 4 seconds for immediate responsiveness
+            pollInterval = setInterval(fetchQueueData, 4000);
+        }
+
+        // Fetch queue and active called turn from backend
+        async function fetchQueueData() {
+            if (!currentRoomId) return;
+            try {
+                const res = await fetch(`${API_BASE}/rooms/${currentRoomId}/queue`);
+                const data = await res.json();
+
+                // Update Active Call Panel
+                const container = document.getElementById('active-call-container');
+                const ticketLabel = document.getElementById('lbl-called-ticket');
+                const nameLabel = document.getElementById('lbl-called-name');
+                const completeBtn = document.getElementById('btn-complete');
+
+                if (data.currentCalled) {
+                    currentCalledTurn = data.currentCalled;
+                    ticketLabel.innerText = currentCalledTurn.turn_number;
+                    nameLabel.innerText = currentCalledTurn.patient_name;
+                    container.className = 'active-call-box calling';
+                    completeBtn.disabled = false;
+                } else {
+                    currentCalledTurn = null;
+                    ticketLabel.innerText = 'NINGUNO';
+                    nameLabel.innerText = 'Consultorio vacío. Llame al siguiente paciente.';
+                    container.className = 'active-call-box';
+                    completeBtn.disabled = true;
+                }
+
+                // Update Queue List
+                const tbody = document.getElementById('queue-body');
+                tbody.innerHTML = '';
+
+                if (data.queue.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="3" class="empty-queue-msg">
+                                <i class="fa-solid fa-users-slash" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                                No hay pacientes en cola
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    data.queue.forEach(turn => {
+                        const tr = document.createElement('tr');
+                        
+                        const tdCode = document.createElement('td');
+                        tdCode.innerText = turn.turn_number;
+                        tdCode.style.fontWeight = 'bold';
+                        tdCode.style.color = '#34d399';
+                        
+                        const tdName = document.createElement('td');
+                        tdName.innerText = turn.patient_name;
+                        
+                        const tdPriority = document.createElement('td');
+                        const span = document.createElement('span');
+                        span.className = `priority-badge ${turn.priority === 'priority' ? 'priority-urgent' : 'priority-normal'}`;
+                        span.innerText = turn.priority === 'priority' ? 'Preferencial' : 'General';
+                        tdPriority.appendChild(span);
+                        
+                        tr.appendChild(tdCode);
+                        tr.appendChild(tdName);
+                        tr.appendChild(tdPriority);
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (err) {
+                console.error('Error fetching queue details:', err);
+            }
+        }
+
+        // Call Next Patient
+        async function callNext() {
+            if (!currentRoomId) return;
+            try {
+                const res = await fetch(`${API_BASE}/rooms/${currentRoomId}/call-next`, {
+                    method: 'POST'
+                });
+                const data = await res.json();
+                
+                if (data.turn) {
+                    // Play text-to-speech audio for premium user experience
+                    playAudioAnnouncement(data.turn.turn_number, data.turn.room_id);
+                } else {
+                    alert('No hay pacientes esperando en la cola para este consultorio.');
+                }
+                
+                await fetchQueueData();
+                await loadAnalytics();
+            } catch (err) {
+                alert('Error al llamar al paciente: ' + err.message);
+            }
+        }
+
+        // Complete Consultation
+        async function completeCurrent() {
+            if (!currentCalledTurn) return;
+            try {
+                const res = await fetch(`${API_BASE}/turns/${currentCalledTurn.id}/complete`, {
+                    method: 'POST'
+                });
+                
+                if (res.ok) {
+                    currentCalledTurn = null;
+                    await fetchQueueData();
+                    await loadAnalytics();
+                } else {
+                    throw new Error('Error finalizando consulta');
+                }
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        // Play premium audio call notification
+        function playAudioAnnouncement(ticketNumber, roomId) {
+            // Text to speech setup
+            const text = `Turno ${ticketNumber.replace('-', ' ')}, por favor acercarse a Consultorio ${roomId}`;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'es-ES';
+            utterance.rate = 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Load Global Analytics
+        async function loadAnalytics() {
+            try {
+                const res = await fetch(`${API_BASE}/analytics`);
+                const data = await res.json();
+
+                // Update metrics boxes
+                let waitingCount = 0;
+                let completedCount = 0;
+
+                data.summary.forEach(item => {
+                    if (item.status === 'waiting') waitingCount = parseInt(item.count);
+                    if (item.status === 'completed') completedCount = parseInt(item.count);
+                });
+
+                document.getElementById('met-waiting').innerText = waitingCount;
+                document.getElementById('met-completed').innerText = completedCount;
+                document.getElementById('met-avg-wait').innerText = `${data.averageWaitTimeMinutes} min`;
+
+                // Update charts
+                const chartBox = document.getElementById('specialties-chart');
+                chartBox.innerHTML = '';
+
+                if (data.specialtyDistribution.length === 0) {
+                    chartBox.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">No hay turnos registrados hoy.</p>';
+                    return;
+                }
+
+                // Find max count to scale percentages
+                const counts = data.specialtyDistribution.map(item => parseInt(item.count));
+                const maxCount = Math.max(...counts, 1);
+
+                data.specialtyDistribution.forEach(item => {
+                    const pct = (parseInt(item.count) / maxCount) * 100;
+                    
+                    const row = document.createElement('div');
+                    row.className = 'chart-row';
+                    
+                    const lbl = document.createElement('div');
+                    lbl.className = 'chart-lbl';
+                    lbl.innerText = item.specialty;
+                    
+                    const barBg = document.createElement('div');
+                    barBg.className = 'chart-bar-bg';
+                    
+                    const barFill = document.createElement('div');
+                    barFill.className = 'chart-bar-fill';
+                    barFill.style.width = `${pct}%`;
+                    
+                    barBg.appendChild(barFill);
+                    
+                    const val = document.createElement('div');
+                    val.className = 'chart-val';
+                    val.innerText = item.count;
+                    
+                    row.appendChild(lbl);
+                    row.appendChild(barBg);
+                    row.appendChild(val);
+                    
+                    chartBox.appendChild(row);
+                });
+            } catch (err) {
+                console.error('Error fetching analytics details:', err);
+            }
+        }
+    </script>
+</body>
+</html>

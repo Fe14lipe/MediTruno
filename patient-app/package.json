@@ -1,0 +1,18 @@
+{
+  "name": "mediturno-patient-app",
+  "version": "1.0.0",
+  "description": "Patient Microservice & Portal for MediTurno",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.11.5",
+    "redis": "^4.6.13",
+    "amqplib": "^0.10.4",
+    "cors": "^2.8.5",
+    "morgan": "^1.10.0",
+    "winston": "^3.13.0"
+  }
+}

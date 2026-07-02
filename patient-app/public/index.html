@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTurno - Portal del Paciente</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(22, 28, 45, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary-glow: #3b82f6;
+            --accent-glow: #10b981;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --glow-color: rgba(59, 130, 246, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(59, 130, 246, 0.1) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #60a5fa, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        /* Glassmorphism Card Style */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-glow), var(--accent-glow));
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        h2 i {
+            color: #60a5fa;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            background: rgba(17, 24, 39, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.875rem 1rem;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.25);
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        /* Priority Selector styling */
+        .priority-switch {
+            display: flex;
+            background: rgba(17, 24, 39, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .priority-option {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            cursor: pointer;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .priority-option.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .priority-option.active.priority-red {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        /* Active Turn styling */
+        .turn-card {
+            text-align: center;
+            padding: 2.5rem 1.5rem;
+        }
+
+        .turn-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #60a5fa;
+            letter-spacing: 1px;
+            margin: 1rem 0;
+            text-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        .turn-status-badge {
+            display: inline-block;
+            padding: 0.35rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .badge-waiting {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .badge-called {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            animation: pulse-flash 1s infinite alternate;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.5rem;
+        }
+
+        .stat-box {
+            background: rgba(17, 24, 39, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1rem;
+        }
+
+        .stat-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-lbl {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .room-info {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border-color);
+            padding-top: 1rem;
+        }
+
+        .room-info strong {
+            color: var(--text-primary);
+        }
+
+        /* Notifications Box */
+        .notification-banner {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: 16px;
+            padding: 1rem;
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-start;
+            text-align: left;
+        }
+
+        .notification-banner i {
+            color: #fbbf24;
+            font-size: 1.25rem;
+            margin-top: 0.1rem;
+        }
+
+        .notification-banner div h4 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #fbbf24;
+            margin-bottom: 0.15rem;
+        }
+
+        .notification-banner div p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                text-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+                transform: scale(1);
+            }
+            50% {
+                text-shadow: 0 0 35px rgba(59, 130, 246, 0.7);
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes pulse-flash {
+            from {
+                box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+                border-color: rgba(16, 185, 129, 0.3);
+            }
+            to {
+                box-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+                border-color: rgba(16, 185, 129, 0.8);
+                background: rgba(16, 185, 129, 0.3);
+            }
+        }
+
+        .footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fa-solid fa-clock-rotate-left"></i> MediTurno</h1>
+        <p>Tu turno médico digital en tiempo real</p>
+    </header>
+
+    <div class="container">
+        
+        <!-- STEP 1: Registration Card -->
+        <div id="register-card" class="card">
+            <h2><i class="fa-solid fa-user-plus"></i> Registro de Paciente</h2>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="reg-name">Nombre Completo</label>
+                    <input type="text" id="reg-name" placeholder="Ej. Juan Pérez" pattern="^[A-Za-zÁÉÍÓÚÑñáéíóúñ\s]{3,50}$" title="El nombre debe contener solo letras y espacios, mínimo 3 caracteres." required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Correo Electrónico</label>
+                    <input type="email" id="reg-email" placeholder="Ej. juan@correo.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-phone">Celular</label>
+                    <input type="tel" id="reg-phone" placeholder="Ej. +593998877665" pattern="^\+?[0-9\s-]{7,15}$" title="El celular debe ser un número de teléfono válido (solo números, espacios, guiones o el símbolo + inicial, mínimo 7 dígitos)." required>
+                </div>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Ingresar</button>
+            </form>
+        </div>
+
+        <!-- STEP 2: Request Turn Card -->
+        <div id="request-card" class="card hidden">
+            <h2><i class="fa-solid fa-ticket"></i> Solicitar Turno</h2>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                Bienvenido, <strong id="user-display-name" style="color: white;">Paciente</strong>
+            </p>
+            
+            <div class="form-group">
+                <label for="select-specialty">Especialidad Médica</label>
+                <select id="select-specialty">
+                    <option value="">Seleccione una especialidad...</option>
+                </select>
+            </div>
+
+            <div class="form-group hidden" id="doctor-group">
+                <label for="select-doctor">Médico / Consultorio</label>
+                <select id="select-doctor">
+                    <option value="">Seleccione un médico...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Tipo de Atención</label>
+                <div class="priority-switch">
+                    <div class="priority-option active" id="opt-normal" onclick="setPriority('normal')">Atención General</div>
+                    <div class="priority-option priority-red" id="opt-priority" onclick="setPriority('priority')">Tercera Edad / Embarazo</div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button id="btn-request-turn" class="btn-primary" disabled><i class="fa-solid fa-plus"></i> Confirmar y Generar Turno</button>
+                <button onclick="logout()" class="btn-secondary"><i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <!-- STEP 3: Active Turn Tracking Card -->
+        <div id="active-card" class="card turn-card hidden">
+            <h2><i class="fa-solid fa-spinner fa-spin"></i> Estado de tu Turno</h2>
+            <div class="turn-status-badge badge-waiting" id="turn-status">EN ESPERA</div>
+            
+            <div style="font-size: 0.9rem; color: var(--text-secondary);">Código de Turno</div>
+            <div class="turn-number" id="lbl-turn-number">GP-000</div>
+            
+            <div class="room-info">
+                Consultorio: <strong id="lbl-room-name">-</strong><br>
+                Médico: <strong id="lbl-doctor-name">-</strong> (<span id="lbl-specialty-name">-</span>)
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="lbl-patients-ahead">0</div>
+                    <div class="stat-lbl">Pacientes por delante</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="lbl-wait-time">~10 min</div>
+                    <div class="stat-lbl">Espera Estimada</div>
+                </div>
+            </div>
+
+            <!-- Urgent notification box if turn status is 'called' -->
+            <div class="notification-banner hidden" id="called-banner">
+                <i class="fa-solid fa-circle-exclamation fa-beat"></i>
+                <div>
+                    <h4>¡Es tu turno!</h4>
+                    <p>Por favor acércate al consultorio asignado de inmediato.</p>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button onclick="cancelActiveTurn()" class="btn-danger"><i class="fa-solid fa-xmark"></i> Cancelar mi Turno</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 MediTurno. Todos los derechos reservados.</p>
+    </div>
+
+    <!-- Frontend logic -->
+    <script>
+        // API Base URL through the API Gateway
+        const API_BASE = 'http://localhost:8000/api/patient';
+        
+        let currentUser = null;
+        let selectedPriority = 'normal';
+        let pollingInterval = null;
+        let activeTurnId = null;
+
+        // Check for session in localStorage on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedUser = localStorage.getItem('mediturno_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showRequestScreen();
+            }
+        });
+
+        // 1. Submit Registration
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const phone = document.getElementById('reg-phone').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/patients/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, phone })
+                });
+
+                if (!response.ok) throw new Error('Error al registrar usuario');
+                
+                currentUser = await response.ok ? await response.json() : null;
+                if (currentUser) {
+                    localStorage.setItem('mediturno_user', JSON.stringify(currentUser));
+                    showRequestScreen();
+                }
+            } catch (err) {
+                alert('No se pudo iniciar sesión: ' + err.message);
+            }
+        });
+
+        // Toggle priority selections
+        function setPriority(type) {
+            selectedPriority = type;
+            document.getElementById('opt-normal').classList.toggle('active', type === 'normal');
+            document.getElementById('opt-priority').classList.toggle('active', type === 'priority');
+        }
+
+        // Show requests dashboard
+        async function showRequestScreen() {
+            document.getElementById('register-card').classList.add('hidden');
+            document.getElementById('request-card').classList.remove('hidden');
+            document.getElementById('user-display-name').innerText = currentUser.name;
+            
+            // Check if user already has an active turn running
+            const activeCheck = await fetch(`${API_BASE}/turns/active/${currentUser.id}`);
+            const data = await activeCheck.json();
+            
+            if (data.active) {
+                activeTurnId = data.turnId;
+                showTrackingScreen(data);
+                return;
+            }
+
+            // Load specialties dropdown
+            try {
+                const res = await fetch(`${API_BASE}/specialties`);
+                const specialties = await res.json();
+                const dropdown = document.getElementById('select-specialty');
+                dropdown.innerHTML = '<option value="">Seleccione una especialidad...</option>';
+                
+                specialties.forEach(spec => {
+                    const opt = document.createElement('option');
+                    opt.value = spec.id;
+                    opt.innerText = spec.name;
+                    dropdown.appendChild(opt);
+                });
+            } catch (err) {
+                console.error('Error loading specialties:', err);
+            }
+        }
+
+        // Specialties dropdown change event
+        document.getElementById('select-specialty').addEventListener('change', async (e) => {
+            const specId = e.target.value;
+            const docGroup = document.getElementById('doctor-group');
+            const docDropdown = document.getElementById('select-doctor');
+            const btnRequest = document.getElementById('btn-request-turn');
+
+            if (!specId) {
+                docGroup.classList.add('hidden');
+                btnRequest.disabled = true;
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/specialties/${specId}/doctors`);
+                const doctors = await res.json();
+                
+                docDropdown.innerHTML = '<option value="">Seleccione un médico...</option>';
+                doctors.forEach(doc => {
+                    const opt = document.createElement('option');
+                    opt.value = doc.room_id; // Room ID is stored in the value
+                    opt.innerText = `${doc.name} (${doc.room_name})`;
+                    docDropdown.appendChild(opt);
+                });
+
+                docGroup.classList.remove('hidden');
+                btnRequest.disabled = false;
+            } catch (err) {
+                console.error('Error loading doctors:', err);
+            }
+        });
+
+        // Request Turn Submit Button
+        document.getElementById('btn-request-turn').addEventListener('click', async () => {
+            const roomId = document.getElementById('select-doctor').value;
+            if (!roomId) {
+                alert('Por favor seleccione un médico');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/turns/request`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patientId: currentUser.id,
+                        roomId: parseInt(roomId),
+                        priority: selectedPriority
+                    })
+                });
+
+                if (!res.ok) throw new Error('No se pudo solicitar el turno');
+                
+                const turnData = await res.json();
+                activeTurnId = turnData.id;
+                
+                // Fetch full details of queue
+                pollTurnStatus();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // 3. Tracking view
+        function showTrackingScreen(data) {
+            document.getElementById('request-card').classList.add('hidden');
+            document.getElementById('active-card').classList.remove('hidden');
+
+            document.getElementById('lbl-turn-number').innerText = data.turnNumber;
+            document.getElementById('lbl-room-name').innerText = data.roomName;
+            document.getElementById('lbl-doctor-name').innerText = data.doctorName;
+            document.getElementById('lbl-specialty-name').innerText = data.specialtyName;
+            
+            document.getElementById('lbl-patients-ahead').innerText = data.patientsAhead;
+            document.getElementById('lbl-wait-time').innerText = `~${data.estimatedWaitMinutes} min`;
+
+            const badge = document.getElementById('turn-status');
+            const calledBanner = document.getElementById('called-banner');
+
+            if (data.status === 'called') {
+                badge.innerText = 'LLAMADO';
+                badge.className = 'turn-status-badge badge-called';
+                calledBanner.classList.remove('hidden');
+            } else {
+                badge.innerText = 'EN ESPERA';
+                badge.className = 'turn-status-badge badge-waiting';
+                calledBanner.classList.add('hidden');
+            }
+
+            // Start polling every 5 seconds for live queue updates
+            if (!pollingInterval) {
+                pollingInterval = setInterval(pollTurnStatus, 5000);
+            }
+        }
+
+        // Poll API for current position and status updates
+        async function pollTurnStatus() {
+            if (!currentUser) return;
+            try {
+                const res = await fetch(`${API_BASE}/turns/active/${currentUser.id}`);
+                const data = await res.json();
+                
+                if (!data.active) {
+                    // Turn was completed, cancelled, or doesn't exist
+                    stopPolling();
+                    document.getElementById('active-card').classList.add('hidden');
+                    showRequestScreen();
+                    return;
+                }
+
+                showTrackingScreen(data);
+            } catch (err) {
+                console.error('Error polling status:', err);
+            }
+        }
+
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        }
+
+        // Cancel Active Turn
+        async function cancelActiveTurn() {
+            if (!activeTurnId) return;
+            if (!confirm('¿Seguro que desea cancelar su turno actual?')) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/turns/${activeTurnId}/cancel`, {
+                    method: 'POST'
+                });
+                
+                if (!res.ok) throw new Error('Error al cancelar turno');
+                
+                stopPolling();
+                activeTurnId = null;
+                document.getElementById('active-card').classList.add('hidden');
+                showRequestScreen();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('mediturno_user');
+            currentUser = null;
+            stopPolling();
+            document.getElementById('request-card').classList.add('hidden');
+            document.getElementById('register-card').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
